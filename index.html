@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#172f36">
+<title>碉楼守护者｜侨乡奇幻之旅</title>
+<style>
+:root{--ink:#24353a;--cream:#f5ead4;--gold:#e8bd6e;--rust:#a86643;--teal:#376b68}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#14282e;color:#f8f0df}
+body{display:flex;justify-content:center;padding:16px}
+.app{width:min(1120px,100%);display:flex;flex-direction:column;gap:12px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}.brand-mark{width:48px;height:48px;border-radius:15px;background:linear-gradient(145deg,#f4dcae,#bd8854);display:grid;place-items:center;font-size:27px;box-shadow:0 5px 18px #0004}
+h1{font-size:clamp(19px,3vw,27px);margin:0;letter-spacing:1px}.sub{font-size:12px;color:#b9c9c1;margin-top:3px}
+.stats{display:flex;gap:8px;flex-wrap:wrap}.stat{background:#243d42;border:1px solid #456064;border-radius:12px;padding:8px 12px;font-size:13px;color:#e8ddc5}.stat b{color:#f4c979;margin-left:5px}
+.game-shell{position:relative;border:1px solid #527075;border-radius:20px;overflow:hidden;background:#1d363b;box-shadow:0 22px 70px #0006}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;touch-action:none}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:linear-gradient(135deg,#122b31eF,#173b3ae8);text-align:center}
+.modal{max-width:560px}.eyebrow{font-size:11px;letter-spacing:3px;color:#e9c37e}.modal h2{font-size:clamp(28px,5vw,46px);margin:8px 0;color:#fff0cf}.modal p{line-height:1.8;color:#d4ded5;font-size:14px}
+.btn{border:0;border-radius:12px;padding:12px 20px;background:linear-gradient(135deg,#f2d08b,#c28a4d);color:#38291e;font-weight:800;cursor:pointer;box-shadow:0 5px 0 #805637;transition:.15s}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #805637}.btn.secondary{background:#2b494c;color:#f4e9d1;box-shadow:none;border:1px solid #668184}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 13px;background:#20383d;border-top:1px solid #476065}
+.objective{font-size:13px;color:#f2e6cb}.objective strong{color:#f2c879}.hud-actions{display:flex;gap:7px}
+.hud-actions button{font-size:12px;padding:8px 12px;border-radius:9px;border:1px solid #557176;background:#2d4a4e;color:#f4ead6;cursor:pointer}
+.below{display:grid;grid-template-columns:1.2fr .8fr;gap:12px}
+.panel{background:#20383d;border:1px solid #456064;border-radius:15px;padding:13px}
+.panel h3{font-size:14px;margin:0 0 8px;color:#f1d59d}.panel p{margin:0;color:#c4d1c8;font-size:12px;line-height:1.7}
+.inventory{display:flex;gap:8px;flex-wrap:wrap}.slot{background:#2b494c;border:1px solid #527075;border-radius:10px;padding:8px 10px;font-size:12px;color:#e7dfcc}.slot.empty{opacity:.5}
+.mobile-controls{display:none;justify-content:space-between;align-items:center;padding:2px 4px}
+.dpad{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,42px);gap:5px}.dpad button,.interact{border:1px solid #648084;background:#29484c;color:#fff0d2;border-radius:11px;font-size:19px;touch-action:none}
+.dpad button:active,.interact:active{background:#9b714a}.interact{padding:0 17px;height:88px;font-size:14px}
+.toast{position:absolute;left:50%;top:13px;transform:translateX(-50%);background:#172f36eF;border:1px solid #d2ac6c;border-radius:12px;padding:9px 14px;font-size:13px;color:#ffe7b3;pointer-events:none;opacity:0;transition:opacity .2s;white-space:nowrap}
+.toast.show{opacity:1}
+@media(max-width:680px){body{padding:9px}.below{grid-template-columns:1fr}.mobile-controls{display:flex}.stats .stat{font-size:11px;padding:7px 9px}.hud{padding:9px}.panel{padding:11px}}
+</style>
+</head>
+<body>
+<div class="app">
+ <header class="top">
+  <div class="brand"><div class="brand-mark">🏯</div><div><h1>碉楼守护者</h1><div class="sub">侨乡奇幻之旅 · 江门开平主题冒险</div></div></div>
+  <div class="stats">
+   <div class="stat">章节<b id="chapter">01 / 03</b></div>
+   <div class="stat">徽章<b id="badges">0 / 3</b></div>
+   <div class="stat">探索值<b id="score">000</b></div>
+  </div>
+ </header>
+ <main class="game-shell">
+  <canvas id="game" width="960" height="540" aria-label="碉楼守护者冒险游戏画面"></canvas>
+  <div class="toast" id="toast"></div>
+  <div class="overlay" id="startScreen">
+   <div class="modal">
+    <div class="eyebrow">JIANGMEN · KAIPING · HERITAGE ADVENTURE</div>
+    <h2>碉楼守护者</h2>
+    <p>一封来自侨乡的神秘信件，邀请你和碉楼小导游踏上一段旅程。穿过稻田、古村与碉楼庭院，收集散落的记忆徽章，解开守护者留下的谜题。</p>
+    <p>方向键 / WASD 移动　·　靠近物品自动互动　·　手机使用下方方向键</p>
+    <button class="btn" id="startBtn">开启侨乡之旅　➜</button>
+   </div>
+  </div>
+  <div class="overlay" id="endScreen" style="display:none">
+   <div class="modal">
+    <div class="eyebrow">HERITAGE KEEPER · MISSION COMPLETE</div>
+    <h2>侨乡记忆，因你闪耀</h2>
+    <p>你收集了全部记忆徽章，解开了古楼留下的谜题。碉楼不仅是一座建筑，更是一段关于家园、守望与远行的故事。</p>
+    <button class="btn" id="againBtn">再走一次　↻</button>
+   </div>
+  </div>
+  <div class="hud">
+   <div class="objective" id="objective"><strong>当前任务：</strong>寻找村口的第一枚记忆徽章</div>
+   <div class="hud-actions"><button id="hintBtn">任务提示</button><button id="pauseBtn">暂停</button><button id="restartBtn">重开本章</button></div>
+  </div>
+ </main>
+ <div class="mobile-controls">
+  <div class="dpad">
+   <span></span><button data-key="up">↑</button><span></span>
+   <button data-key="left">←</button><button data-key="down">↓</button><button data-key="right">→</button>
+  </div>
+  <button class="interact" id="mobileInteract">互动<br>◎</button>
+ </div>
+ <section class="below">
+  <div class="panel"><h3>✦ 侨乡探索手册</h3><p id="story">你抵达了开平古村。远处的碉楼静静伫立，跟随小导游寻找散落的记忆徽章吧。</p></div>
+  <div class="panel"><h3>🎒 随身收藏</h3><div class="inventory" id="inventory"><span class="slot empty">尚未发现收藏品</span></div></div>
+ </section>
+ <div class="sub" style="text-align:center;padding:4px 0 10px">原创游戏概念演示 · 江门开平碉楼文化主题 · 支持电脑与手机</div>
+</div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),$=id=>document.getElementById(id);
+const W=960,H=540;
+let chapter=0,player={x:105,y:405},keys={},held={},items=[],score=0,paused=false,started=false,frame=0,toastTimer=0,dialog=null,worldOffset=0;
+const chapterData=[
+ {name:'开平古村',desc:'穿过稻田与村巷，寻找村口的记忆徽章。',goal:'收集3枚记忆徽章，找到古村石门。',bg:['#b9d9cf','#e4d5a6'],token:['🏮','📜','🧳'],places:['村口灯笼','侨批旧信','远行行囊']},
+ {name:'碉楼庭院',desc:'走进碉楼庭院，发现建筑背后的故事。',goal:'探索庭院，收集3枚建筑记忆徽章。',token:['🪟','🧱','🌿'],places:['拱窗纹样','青砖印记','庭院花木']},
+ {name:'守护者密室',desc:'古老的守护者留下最后一道谜题。',goal:'收集3枚守护印记，完成最终挑战。',token:['🔑','⭐','💛'],places:['铜钥匙','星形徽记','守护之心']}
+];
+const props=[
+ {x:215,y:335,type:'token',n:0},{x:450,y:245,type:'token',n:1},{x:755,y:380,type:'token',n:2},
+ {x:300,y:420,type:'tree'},{x:590,y:390,type:'tree'},{x:835,y:235,type:'tree'}
+];
+function makeItems(){items=chapterData[chapter].token.map((t,i)=>({x:[220,475,760][i],y:[340,235,370][i],icon:t,label:chapterData[chapter].places[i],got:false}));}
+function rounded(x,y,w,h,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();}
+function poly(points,color){ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(...points[0]);points.slice(1).forEach(p=>ctx.lineTo(...p));ctx.closePath();ctx.fill();}
+function drawTower(x,y,s=1){
+ ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+ ctx.fillStyle='#0002';ctx.beginPath();ctx.ellipse(0,6,60,14,0,0,Math.PI*2);ctx.fill();
+ // tower silhouette and warm masonry
+ poly([[-49,0],[-49,-132],[-39,-150],[39,-150],[49,-132],[49,0]],'#e9d9b8');
+ poly([[-49,-132],[-39,-150],[39,-150],[49,-132]],'#c3a77e');
+ rounded(-39,-117,78,8,3,'#d0b58a');
+ // roof
+ poly([[-57,-145],[-39,-169],[39,-169],[57,-145]],'#75513b');
+ poly([[-39,-169],[-25,-186],[25,-186],[39,-169]],'#9b7049');
+ poly([[-25,-186],[-14,-198],[14,-198],[25,-186]],'#624632');
+ // windows
+ for(let x of [-25,25]){rounded(x-9,-106,18,31,9,'#4d6b70');ctx.strokeStyle='#9b7650';ctx.lineWidth=3;ctx.strokeRect(x-9,-106,18,31);}
+ rounded(-12,-56,24,57,12,'#6e4b35');
+ ctx.fillStyle='#f1e2c3';ctx.fillRect(-35,-19,70,3);
+ ctx.restore();
+}
+function drawMascot(x,y){
+ ctx.save();ctx.translate(x,y);
+ ctx.fillStyle='#0003';ctx.beginPath();ctx.ellipse(0,6,28,9,0,0,Math.PI*2);ctx.fill();
+ // backpack
+ rounded(14,-38,16,31,7,'#9c6844');
+ // cream tower body
+ ctx.fillStyle='#f4e4c4';ctx.strokeStyle='#9b704e';ctx.lineWidth=3;
+ ctx.beginPath();ctx.roundRect(-21,-54,42,59,11);ctx.fill();ctx.stroke();
+ // roof and cap
+ poly([[-24,-51],[-19,-65],[19,-65],[24,-51]],'#76503b');
+ poly([[-17,-65],[-11,-76],[11,-76],[17,-65]],'#b18150');
+ poly([[-11,-76],[-6,-82],[6,-82],[11,-76]],'#694832');
+ // face
+ ctx.fillStyle='#4a4138';ctx.beginPath();ctx.arc(-8,-37,3.4,0,7);ctx.arc(8,-37,3.4,0,7);ctx.fill();
+ ctx.strokeStyle='#9e6451';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,-29,5,.15,Math.PI-.15);ctx.stroke();
+ ctx.fillStyle='#d99886';ctx.beginPath();ctx.arc(-15,-29,4,0,7);ctx.arc(15,-29,4,0,7);ctx.fill();
+ // camera
+ rounded(-10,-13,20,13,4,'#536c6d');ctx.fillStyle='#d9bd82';ctx.beginPath();ctx.arc(0,-7,4,0,7);ctx.fill();
+ // feet
+ rounded(-17,1,12,8,4,'#79583e');rounded(5,1,12,8,4,'#79583e');
+ ctx.restore();
+}
+function drawTree(x,y){
+ ctx.fillStyle='#78573b';ctx.fillRect(x-6,y-24,12,29);
+ for(const [dx,dy,r] of [[0,-36,20],[-14,-25,15],[14,-25,15]]){ctx.fillStyle='#54866a';ctx.beginPath();ctx.arc(x+dx,y+dy,r,0,7);ctx.fill();}
+}
+function background(){
+ const c=chapterData[chapter],g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,c.bg[0]);g.addColorStop(1,c.bg[1]);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // distant hills
+ poly([[0,220],[120,120],[245,210],[370,110],[535,220],[710,125],[850,205],[960,145],[960,360],[0,360]],'#89ad8c');
+ poly([[0,270],[145,185],[300,270],[470,170],[650,275],[815,180],[960,250],[960,390],[0,390]],'#6f9b78');
+ // sunset
+ ctx.fillStyle='#f6d99a';ctx.beginPath();ctx.arc(820,90,40,0,7);ctx.fill();
+ // fields
+ ctx.fillStyle='#b5ad71';ctx.fillRect(0,355,W,185);
+ for(let i=0;i<20;i++){ctx.strokeStyle=i%2?'#d5c487':'#9aab69';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(i*52,365);ctx.lineTo(i*52-30,540);ctx.stroke();}
+ // winding village path
+ ctx.strokeStyle='#d9c49a';ctx.lineWidth=68;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-30,460);ctx.bezierCurveTo(170,360,290,500,455,390);ctx.bezierCurveTo(610,290,760,440,1000,300);ctx.stroke();
+ ctx.strokeStyle='#f0dfb9';ctx.lineWidth=3;ctx.stroke();
+ if(chapter===0){drawTower(650,365,1.1);drawTower(840,300,.7);drawHouse(350,315);}
+ if(chapter===1){drawTower(490,360,1.45);drawTower(760,300,.85);drawHouse(210,350);}
+ if(chapter===2){drawTower(500,370,1.5);drawTower(740,310,.85);drawHouse(205,355);}
+ [[65,350],[285,400],[570,455],[900,410],[90,220],[350,220]].forEach(p=>drawTree(...p));
+}
+function drawHouse(x,y){ctx.save();ctx.translate(x,y);rounded(-35,-50,70,53,4,'#e6d3ad');poly([[-43,-49],[0,-83],[43,-49]],'#936447');rounded(-10,-32,20,35,10,'#75523c');rounded(-27,-39,13,17,5,'#557276');rounded(14,-39,13,17,5,'#557276');ctx.restore();}
+function draw(){
+ background();
+ // chapter-specific architectural highlights
+ items.forEach((it,i)=>{if(it.got)return;let pulse=1+Math.sin(frame*.07+i)*.1;ctx.save();ctx.translate(it.x,it.y);ctx.scale(pulse,pulse);ctx.fillStyle='#ffe6a655';ctx.beginPath();ctx.arc(0,0,28,0,7);ctx.fill();ctx.fillStyle='#f4ce7c';ctx.strokeStyle='#9c7042';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,17,0,7);ctx.fill();ctx.stroke();ctx.font='18px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('✦',0,1);ctx.restore();});
+ drawMascot(player.x,player.y);
+ // decorative floating dust
+ for(let i=0;i<12;i++){let x=(i*91+frame*.25)%W,y=90+(i*47)%300;ctx.fillStyle='#fff8';ctx.fillRect(x,y,2,2);}
+ ctx.fillStyle='#28443e';ctx.font='bold 17px sans-serif';ctx.fillText(chapterData[chapter].name,22,32);
+ ctx.font='12px sans-serif';ctx.fillText('JIANGMEN · KAIPING',22,51);
+}
+function updateUI(){
+ $('chapter').textContent=String(chapter+1).padStart(2,'0')+' / 03';
+ $('badges').textContent=items.filter(x=>x.got).length+' / 3';
+ $('score').textContent=String(score).padStart(3,'0');
+ $('objective').innerHTML='<strong>当前任务：</strong>'+chapterData[chapter].goal;
+ $('story').textContent=chapterData[chapter].desc;
+ $('inventory').innerHTML=items.filter(x=>x.got).map(x=>'<span class="slot">✦ '+x.label+'</span>').join('')||'<span class="slot empty">尚未发现收藏品</span>';
+}
+function say(s){$('story').textContent=s;$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),1800);}
+function collect(){
+ items.forEach(it=>{if(!it.got&&Math.hypot(player.x-it.x,player.y-it.y)<39){it.got=true;score+=100;say('获得「'+it.label+'」！记忆已加入探索手册。');updateUI();}});
+ if(items.every(x=>x.got)){if(chapter<2){dialog=true;$('story').textContent='本章徽章全部收集完成！找到古楼入口，准备进入下一章。';$('objective').innerHTML='<strong>章节完成：</strong>点击画面继续前往下一处遗迹';say('本章完成！点击游戏画面进入下一章。');}else{$('endScreen').style.display='flex';started=false;}}
+}
+function nextChapter(){if(!dialog)return;dialog=false;chapter++;player={x:100,y:420};makeItems();updateUI();say(chapterData[chapter].name+'已解锁，新的探索开始！');}
+function interact(){if(dialog){nextChapter();return;}let near=items.find(it=>!it.got&&Math.hypot(player.x-it.x,player.y-it.y)<75);if(near){near.got=true;score+=100;updateUI();say('发现「'+near.label+'」！');if(items.every(x=>x.got)){if(chapter<2){dialog=true;$('objective').innerHTML='<strong>章节完成：</strong>点击互动进入下一章';}else{$('endScreen').style.display='flex';started=false;}}}else say('继续探索吧，靠近闪光的徽章即可收集。');}
+function tick(){
+ if(!started||paused)return;frame++;
+ let dx=0,dy=0;if(keys.ArrowLeft||keys.a||held.left)dx--;if(keys.ArrowRight||keys.d||held.right)dx++;if(keys.ArrowUp||keys.w||held.up)dy--;if(keys.ArrowDown||keys.s||held.down)dy++;
+ if(dx||dy){let l=Math.hypot(dx,dy);player.x+=dx/l*2.8;player.y+=dy/l*2.8;}
+ player.x=Math.max(25,Math.min(W-25,player.x));player.y=Math.max(110,Math.min(H-15,player.y));
+ if(!dialog)collect();draw();requestAnimationFrame(tick);
+}
+function begin(){chapter=0;score=0;player={x:105,y:405};paused=false;dialog=false;started=true;makeItems();$('startScreen').style.display='none';$('endScreen').style.display='none';$('pauseBtn').textContent='暂停';updateUI();draw();requestAnimationFrame(tick);}
+$('startBtn').onclick=begin;$('againBtn').onclick=begin;
+$('restartBtn').onclick=()=>{player={x:105,y:405};makeItems();dialog=false;paused=false;started=true;$('pauseBtn').textContent='暂停';updateUI();draw();requestAnimationFrame(tick);};
+$('pauseBtn').onclick=()=>{if(!started)return;paused=!paused;$('pauseBtn').textContent=paused?'继续':'暂停';if(!paused)requestAnimationFrame(tick);};
+$('hintBtn').onclick=()=>say(dialog?'点击互动按钮或游戏画面，进入下一章。':'寻找画面中发光的金色徽章，靠近即可自动收集。');
+$('mobileInteract').onclick=interact;
+canvas.addEventListener('pointerdown',e=>{if(!started)return;let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(dialog){nextChapter();return;}let nearest=items.filter(i=>!i.got).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];if(nearest&&Math.hypot(nearest.x-x,nearest.y-y)<100){player.x=nearest.x;player.y=nearest.y;collect();}});
+window.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys[e.key]=true;if(e.key===' '||e.key==='Enter')interact();});
+window.addEventListener('keyup',e=>keys[e.key]=false);
+document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();held[k]=true;});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,e=>{e.preventDefault();held[k]=false;}));});
+makeItems();updateUI();draw();
+})();
+</script>
+</body>
+</html>
